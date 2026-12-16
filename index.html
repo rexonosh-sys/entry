@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b5cab">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="入場管理">
+  <title>外部人員入場管理</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand" id="brand">外部人員入場管理</div>
+      <div class="sub" id="company"></div>
+    </div>
+    <button id="installBtn" class="ghost small" hidden>安裝 App</button>
+  </header>
+
+  <div id="offline" class="banner" hidden>目前離線，申請會先存在手機，連線後自動送出。</div>
+  <div id="outbox" class="banner info" hidden></div>
+
+  <main>
+    <!-- 申請入場 -->
+    <section id="tab-apply" class="tab">
+      <form id="applyForm" class="card" novalidate>
+        <h2>入場申請</h2>
+        <label>廠商名稱 *<input name="company" required maxlength="100"></label>
+        <label>訪客姓名（聯絡人）*<input name="contactName" required maxlength="50"></label>
+        <label>聯絡電話 *<input name="phone" type="tel" inputmode="tel" required maxlength="20"></label>
+        <label>Email（審核結果會寄到這裡）<input name="guestEmail" type="email" maxlength="100"></label>
+        <label>受訪單位／內部負責人 *<input name="internalContact" required maxlength="50" placeholder="例：職安部／王小明"></label>
+        <div class="row2">
+          <label>入場類型 *<select name="entryType" required></select></label>
+          <label>進場目的 *<select name="purpose" required></select></label>
+        </div>
+        <div class="row2">
+          <label>進場日期 *<input name="entryDate" type="date" required></label>
+          <label>進場時間 *<input name="entryTime" type="time" required></label>
+        </div>
+        <label>進場人數 *<input name="headcount" type="number" min="1" max="200" value="1" required></label>
+        <label>入場人員姓名 *（每行一位）<textarea name="roster" rows="3" required maxlength="1000"></textarea></label>
+        <label>車牌號碼（未開車免填）<input name="plate" maxlength="20" autocapitalize="characters"></label>
+        <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <div class="notice">
+          <h3>危害告知事項</h3>
+          <ol id="hazardList"></ol>
+          <label class="check"><input type="checkbox" name="consent"> 本人已詳閱並了解上述危害告知事項，並確認已告知所有入場人員 *</label>
+        </div>
+
+        <button type="submit" class="primary block">送出申請</button>
+      </form>
+
+      <div id="applyDone" class="card center" hidden>
+        <div class="big">✅</div>
+        <h2>申請已送出</h2>
+        <p>申請編號</p>
+        <p class="appid" id="doneId"></p>
+        <p class="muted">請截圖保存編號。審核結果會寄到您填寫的 Email，也可在「查詢」頁查詢。</p>
+        <button class="primary" id="againBtn">再填一筆</button>
+      </div>
+    </section>
+
+    <!-- 查詢進度 -->
+    <section id="tab-status" class="tab" hidden>
+      <form id="statusForm" class="card">
+        <h2>查詢申請進度</h2>
+        <label>申請編號<input name="id" required placeholder="EXT-…"></label>
+        <label>聯絡電話（末 4 碼即可）<input name="phone" type="tel" inputmode="numeric" required></label>
+        <button class="primary block">查詢</button>
+      </form>
+      <div id="statusResult"></div>
+      <div id="myApps" class="card" hidden>
+        <h3>本機送出的申請</h3>
+        <ul id="myAppsList" class="plain"></ul>
+      </div>
+    </section>
+
+    <!-- 職安審核 -->
+    <section id="tab-safety" class="tab" hidden>
+      <div class="login card" data-role="safety">
+        <h2>職安審核登入</h2>
+        <label>PIN<input type="password" inputmode="numeric" class="pin"></label>
+        <label>審核人姓名<input class="who" placeholder="例：盧祥凱"></label>
+        <button class="primary block loginBtn">登入</button>
+      </div>
+      <div class="panel" hidden>
+        <div class="toolbar">
+          <div class="seg" id="safetyFilter">
+            <button data-f="待審核" class="on">待審核</button>
+            <button data-f="准予入場">已核准</button>
+            <button data-f="退件">退件</button>
+            <button data-f="">全部</button>
+          </div>
+          <button class="ghost small refresh">重新整理</button>
+        </div>
+        <input class="search" placeholder="搜尋廠商、姓名、車牌…">
+        <div class="list" id="safetyList"></div>
+        <button class="ghost small logout">登出</button>
+      </div>
+    </section>
+
+    <!-- 警衛室 -->
+    <section id="tab-guard" class="tab" hidden>
+      <div class="login card" data-role="guard">
+        <h2>警衛室登入</h2>
+        <label>PIN<input type="password" inputmode="numeric" class="pin"></label>
+        <button class="primary block loginBtn">登入</button>
+      </div>
+      <div class="panel" hidden>
+        <div class="toolbar">
+          <div class="seg" id="guardFilter">
+            <button data-f="wait" class="on">待入場</button>
+            <button data-f="in">在廠內</button>
+            <button data-f="out">已離場</button>
+          </div>
+          <button class="ghost small refresh">重新整理</button>
+        </div>
+        <input class="search" placeholder="搜尋廠商、姓名、車牌…">
+        <div class="list" id="guardList"></div>
+        <button class="ghost small logout">登出</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="apply" class="on"><span>📝</span>申請</button>
+    <button data-tab="status"><span>🔎</span>查詢</button>
+    <button data-tab="safety"><span>🦺</span>職安審核</button>
+    <button data-tab="guard"><span>🛡️</span>警衛室</button>
+  </nav>
+
+  <dialog id="dlg">
+    <form method="dialog" id="dlgForm">
+      <h3 id="dlgTitle"></h3>
+      <div id="dlgBody"></div>
+      <div class="dlg-actions">
+        <button value="cancel" class="ghost">取消</button>
+        <button value="ok" class="primary" id="dlgOk">確定</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
