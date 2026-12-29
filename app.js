@@ -53,6 +53,17 @@
     });
   }
 
+  async function confirmDlg(msg) {
+    const r = await dialog('請確認', `<p>${esc(msg).replace(/\n/g, '<br>')}</p>`);
+    return r !== null;
+  }
+  // 顯示狀態：已還證=已離場、已發證未還證=已入場（在廠內），其餘用審核狀態
+  function displayStatus(it) {
+    if (it.returnedAt) return '已離場';
+    if (it.issuedAt) return '已入場（在廠內）';
+    return it.status;
+  }
+
   /* ---------- Tabs ---------- */
   function showTab(name) {
     $$('.tab').forEach((s) => (s.hidden = s.id !== 'tab-' + name));
@@ -92,7 +103,7 @@
     if (!f.consent) missing.push('勾選危害告知同意');
     if (missing.length) return toast('請確認：' + missing.join('、'), true);
     const names = f.roster.split('\n').length;
-    if (names !== f.headcount && !confirm(`進場人數填 ${f.headcount} 人，但姓名有 ${names} 位，仍要送出嗎？`)) return;
+    if (names !== f.headcount && !(await confirmDlg(`進場人數填 ${f.headcount} 人，但姓名有 ${names} 位，仍要送出嗎？`))) return;
 
     store.set('lastApplicant', { company: f.company, contactName: f.contactName, phone: f.phone, guestEmail: f.guestEmail, internalContact: f.internalContact });
     const payload = { action: 'submit', ...f };
@@ -152,11 +163,14 @@
     box.innerHTML = '<div class="card muted">查詢中…</div>';
     try {
       const { item: it } = await api({ action: 'status', id, phone });
+      const ds = displayStatus(it);
       box.innerHTML = `<div class="item s-${esc(it.status)}"><div class="head"><span class="co">${esc(it.company)}</span>
-        <span class="pill s-${esc(it.status)}">${esc(it.status)}</span></div>
+        <span class="pill s-${esc(it.status)}">${esc(ds)}</span></div>
         <div class="meta">${esc(it.id)}｜預計 ${esc(it.entryDate)} ${esc(it.entryTime)}</div>
         ${it.rejectReason ? `<p class="warn">原因：${esc(it.rejectReason)}</p>` : ''}
-        ${it.status === '准予入場' ? '<p>請於預計時間至警衛室報到，核對身分後換證入場。</p>' : ''}</div>`;
+        ${it.returnedAt ? `<p>證件已於 ${esc(it.returnedAt)} 歸還，已離場。</p>`
+          : it.issuedAt ? `<p>已發證入場（證號 ${esc(it.badgeNo)}，${esc(it.issuedAt)}），離場時請至警衛室還證。</p>`
+          : it.status === '准予入場' ? '<p>請於預計時間至警衛室報到，核對身分後換證入場。</p>' : ''}</div>`;
     } catch (err) { box.innerHTML = `<div class="card warn">${esc(err.message)}</div>`; }
   }
   function renderMyApps() {
@@ -183,11 +197,11 @@
       const pin = $('.pin', box).value.trim();
       const who = role === 'safety' ? $('.who', box).value.trim() : '警衛室';
       if (!pin) return toast('請輸入 PIN', true);
-      if (!who) return toast('請輸入審核人姓名', true);
+      if (!who) return toast('請選擇審核人姓名', true);
       busy(box, true);
       try {
         await api({ action: 'login', role, pin });
-        store.set('session-' + role, { pin, who }); $('.pin', box).value = '';
+        store.set('session-' + role, { pin, who }); if (role === 'safety') store.set('lastReviewer', who); $('.pin', box).value = '';
         setPanel(role); loadList(role);
       } catch (err) { toast(err.message, true); } finally { busy(box, false); }
     });
@@ -246,7 +260,7 @@
         : !it.returnedAt ? `<button class="primary" data-act="return">還證離場</button>` : '';
     }
     return `<div class="item s-${esc(it.status)}" data-id="${esc(it.id)}">
-      <div class="head"><span class="co">${esc(it.company)}</span><span class="pill s-${esc(it.status)}">${esc(it.status)}</span></div>
+      <div class="head"><span class="co">${esc(it.company)}</span><span class="pill s-${esc(it.status)}">${esc(displayStatus(it))}</span></div>
       <div class="meta">${esc(it.entryDate)} ${esc(it.entryTime)}｜${esc(it.entryType)}｜${esc(it.purpose)}</div>
       <dl>
         ${row('申請編號', it.id.startsWith('ROW-') ? '' : it.id)}
@@ -274,7 +288,7 @@
     const it = cache[role].find((x) => x.id === id);
     let payload;
     if (act === 'approve') {
-      if (!confirm(`核准「${it.company}」入場？\n系統會通知警衛室${it.guestEmail ? '與申請人' : ''}。`)) return;
+      if (!(await confirmDlg(`核准「${it.company}」入場？\n系統會通知警衛室${it.guestEmail ? '與申請人' : ''}。`))) return;
       payload = { action: 'review', status: '准予入場' };
     } else if (act === 'reject' || act === 'cancel') {
       const r = await dialog(act === 'cancel' ? '取消核准（改為退件）' : '退件',
@@ -282,7 +296,7 @@
       if (!r) return; if (!r.reason) return toast('請填寫退件原因', true);
       payload = { action: 'review', status: '退件', reason: r.reason };
     } else if (act === 'pending') {
-      if (!confirm('改回「待審核」？')) return;
+      if (!(await confirmDlg('改回「待審核」？'))) return;
       payload = { action: 'review', status: '待審核' };
     } else if (act === 'issue') {
       const r = await dialog(`發${it.badgeType}`, `<p class="muted">${esc(it.company)}｜${esc(it.roster)}</p>
@@ -290,7 +304,7 @@
       if (!r) return; if (!r.badgeNo) return toast('請輸入證號', true);
       payload = { action: 'issue', badgeNo: r.badgeNo };
     } else if (act === 'return') {
-      if (!confirm(`確認「${it.company}」證號 ${it.badgeNo} 已歸還？`)) return;
+      if (!(await confirmDlg(`確認「${it.company}」證號 ${it.badgeNo} 已歸還？`))) return;
       payload = { action: 'return' };
     }
     busy(el, true);
@@ -315,6 +329,8 @@
   document.title = C.APP_TITLE; $('#brand').textContent = C.APP_TITLE; $('#company').textContent = C.COMPANY_NAME;
   $('#hazardList').innerHTML = C.HAZARD_NOTICE.map((t) => `<li>${esc(t)}</li>`).join('');
   initForm(DEFAULT_TYPES, DEFAULT_PURPOSES); resetDefaults();
+  const lastReviewer = store.get('lastReviewer', '') || (session('safety') || {}).who || '';
+  const whoSel = $('#tab-safety .who'); if (whoSel && [...whoSel.options].some((o) => o.value === lastReviewer)) whoSel.value = lastReviewer;
   setPanel('safety'); setPanel('guard'); renderOutbox(); net();
   fetch(C.API_URL + '?action=ping').then((r) => r.json()).then((d) => {
     if (d.ok && d.entryTypes) { const t = form.entryType.value, p = form.purpose.value; initForm(d.entryTypes, d.purposes); form.entryType.value = t; form.purpose.value = p; }
