@@ -457,14 +457,14 @@
   });
   $('#hazardList').innerHTML = sections.map((s) => `<fieldset class="checks"><legend><label class="check"><input type="checkbox" name="noticeSection" value="${esc(s.title)}"> ${esc(s.title)}</label></legend><ol>${s.lines.map((l) => `<li>${esc(l.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ol></fieldset>`).join('');
   form.noticeDate.value = new Date().toLocaleDateString('sv-SE'); initPermits();
-    const toggleHazard = () => { $('#hazardBox').hidden = ['參訪', '其他'].includes(form.purpose.value); };
+    toggleHazard = () => { $('#hazardBox').hidden = ['參訪', '其他'].includes(form.purpose.value); };
     form.purpose.addEventListener('change', toggleHazard); toggleHazard();
-  initForm(DEFAULT_TYPES, DEFAULT_PURPOSES); resetDefaults();
+  initForm(DEFAULT_TYPES, DEFAULT_PURPOSES); resetDefaults(); toggleHazard();
   const lastReviewer = store.get('lastReviewer', '') || (session('safety') || {}).who || '';
   const whoSel = $('#tab-safety .who'); if (whoSel && [...whoSel.options].some((o) => o.value === lastReviewer)) whoSel.value = lastReviewer;
   setPanel('safety'); setPanel('guard'); renderOutbox(); net();
   fetch(C.API_URL + '?action=ping').then((r) => r.json()).then((d) => {
-    if (d.ok && d.entryTypes) { const t = form.entryType.value, p = form.purpose.value; initForm(d.entryTypes, d.purposes); form.entryType.value = t; form.purpose.value = p; }
+    if (d.ok && d.entryTypes) { const t = form.entryType.value, p = form.purpose.value; initForm(d.entryTypes, d.purposes); form.entryType.value = t; form.purpose.value = p; toggleHazard(); }
   }).catch(() => {});
   const start = location.hash.slice(1);
   showTab(['apply', 'status', 'safety', 'guard'].includes(start) ? start : 'apply');
