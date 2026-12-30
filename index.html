@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261230b">
+  <link rel="stylesheet" href="styles.css?v=20261230c">
 </head>
 <body>
   <header class="topbar">
@@ -48,8 +48,26 @@
         <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 
         <div class="notice">
-          <h3>危害告知事項</h3>
-          <ol id="hazardList"></ol>
+          <h3>承攬商危害告知單</h3>
+          <div class="grid2">
+            <label>工程名稱 *<input name="projectName" maxlength="100"></label>
+            <label>施工地點 *<input name="workLocation" maxlength="100"></label>
+          </div>
+          <p class="muted">公司名稱、現場負責人、聯絡電話同上方廠商名稱、訪客姓名、聯絡電話。</p>
+          <div class="grid2">
+            <label>有效期間起<input name="validFrom" type="date"></label>
+            <label>有效期間迄（最長一年，期滿須重新告知）<input name="validTo" type="date"></label>
+          </div>
+          <fieldset class="checks"><legend>風險評估</legend>
+            <label class="check"><input type="radio" name="riskAssessment" value="已依評估結果告知(附表05)"> 已依評估結果告知(附表05)</label>
+            <label class="check"><input type="radio" name="riskAssessment" value="變更後重新告知"> 變更後重新告知</label>
+          </fieldset>
+          <label>告知日期<input name="noticeDate" type="date"></label>
+          <fieldset class="checks"><legend>申請作業潛在危害性（請勾選）*</legend><div id="hazardChecks" class="checkgrid"></div>
+            <label>其他<input name="hazardOther" maxlength="100"></label>
+          </fieldset>
+          <h4>注意事項（請勾選適用項目）*</h4>
+          <div id="hazardList"></div>
           <label class="check"><input type="checkbox" name="consent"> 本人已詳閱並了解上述危害告知事項，並確認已告知所有入場人員 *</label>
           <div class="sigbox">
             <label>施工人員簽名 *（請以手指或滑鼠在框內簽名，代表已確實知悉危害因素及相關安全規定）</label>
@@ -152,7 +170,7 @@
   </dialog>
   <div id="toast" class="toast" hidden></div>
 
-  <script src="config.js?v=20261230b"></script>
-  <script src="app.js?v=20261230b"></script>
+  <script src="config.js?v=20261230c"></script>
+  <script src="app.js?v=20261230c"></script>
 </body>
 </html>

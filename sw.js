@@ -1,11 +1,11 @@
 // 離線快取：App 外殼先用快取，API 一律走網路（不快取個資）
-const CACHE = 'entry-pwa-v4-20261230';
+const CACHE = 'entry-pwa-v5-20261230';
 const SHELL = [
   './',
   './index.html',
-  './styles.css?v=20261230b',
-  './app.js?v=20261230b',
-  './config.js?v=20261230b',
+  './styles.css?v=20261230c',
+  './app.js?v=20261230c',
+  './config.js?v=20261230c',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
