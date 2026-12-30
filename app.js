@@ -88,6 +88,28 @@
     if (last) ['company', 'contactName', 'phone', 'guestEmail', 'internalContact'].forEach((k) => { if (!form[k].value) form[k].value = last[k] || ''; });
   }
 
+
+  /* ---------- 簽名板 ---------- */
+  const sigPad = $('#sigPad');
+  let sigDirty = false;
+  function sigInit() {
+    if (!sigPad) return;
+    const ctx = sigPad.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, sigPad.width, sigPad.height);
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    sigDirty = false;
+  }
+  if (sigPad) {
+    sigInit();
+    const ctx = sigPad.getContext('2d');
+    let drawing = false, last = null;
+    const pos = (e) => { const r = sigPad.getBoundingClientRect(); return { x: (e.clientX - r.left) * sigPad.width / r.width, y: (e.clientY - r.top) * sigPad.height / r.height }; };
+    sigPad.addEventListener('pointerdown', (e) => { e.preventDefault(); sigPad.setPointerCapture(e.pointerId); drawing = true; last = pos(e); });
+    sigPad.addEventListener('pointermove', (e) => { if (!drawing) return; const p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; sigDirty = true; });
+    ['pointerup', 'pointercancel'].forEach((ev) => sigPad.addEventListener(ev, () => { drawing = false; }));
+    $('#sigClear').addEventListener('click', sigInit);
+  }
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(form));
@@ -101,12 +123,13 @@
     if (!(f.headcount >= 1)) missing.push('進場人數');
     if (f.guestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.guestEmail)) missing.push('Email 格式');
     if (!f.consent) missing.push('勾選危害告知同意');
+    if (!sigDirty) missing.push('施工人員簽名');
     if (missing.length) return toast('請確認：' + missing.join('、'), true);
     const names = f.roster.split('\n').length;
     if (names !== f.headcount && !(await confirmDlg(`進場人數填 ${f.headcount} 人，但姓名有 ${names} 位，仍要送出嗎？`))) return;
 
     store.set('lastApplicant', { company: f.company, contactName: f.contactName, phone: f.phone, guestEmail: f.guestEmail, internalContact: f.internalContact });
-    const payload = { action: 'submit', ...f };
+    const payload = { action: 'submit', ...f, signature: sigPad ? sigPad.toDataURL('image/png') : '' };
     busy(form, true);
     try {
       const r = await api(payload);
@@ -115,7 +138,7 @@
       if (!navigator.onLine || err instanceof TypeError) {
         const box = store.get('outbox', []); box.push(payload); store.set('outbox', box);
         renderOutbox(); toast('目前無法連線，已暫存，連線後自動送出');
-        form.reset(); resetDefaults();
+        form.reset(); resetDefaults(); sigInit();
       } else toast(err.message, true);
     } finally { busy(form, false); }
   });
@@ -128,7 +151,7 @@
     form.hidden = true; $('#applyDone').hidden = false; window.scrollTo(0, 0);
   }
   $('#againBtn').addEventListener('click', () => {
-    form.reset(); resetDefaults(); form.hidden = false; $('#applyDone').hidden = true;
+    form.reset(); resetDefaults(); sigInit(); form.hidden = false; $('#applyDone').hidden = true;
   });
 
   async function flushOutbox() {
@@ -270,7 +293,7 @@
         ${row('人員', it.roster)}
         ${row('車牌', it.plate)}
         ${row('應發證件', it.badgeType)}
-        ${role === 'safety' ? row('Email', it.guestEmail) + row('危害告知', it.consent) : ''}
+        ${role === 'safety' ? row('Email', it.guestEmail) + row('危害告知', it.consent) + (it.signatureUrl ? `<dt>簽名</dt><dd><a href="${esc(it.signatureUrl)}" target="_blank" rel="noopener">查看簽名圖</a></dd>` : row('簽名', '（無）')) : ''}
         ${row('審核', it.reviewer ? it.reviewer + '　' + it.reviewDate : '')}
         ${row('退件原因', it.rejectReason)}
         ${row('證號', it.badgeNo)}

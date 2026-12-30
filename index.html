@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261230">
+  <link rel="stylesheet" href="styles.css?v=20261230b">
 </head>
 <body>
   <header class="topbar">
@@ -51,6 +51,11 @@
           <h3>危害告知事項</h3>
           <ol id="hazardList"></ol>
           <label class="check"><input type="checkbox" name="consent"> 本人已詳閱並了解上述危害告知事項，並確認已告知所有入場人員 *</label>
+          <div class="sigbox">
+            <label>施工人員簽名 *（請以手指或滑鼠在框內簽名，代表已確實知悉危害因素及相關安全規定）</label>
+            <canvas id="sigPad" width="600" height="200"></canvas>
+            <button type="button" id="sigClear" class="sigclear">清除重簽</button>
+          </div>
         </div>
 
         <button type="submit" class="primary block">送出申請</button>
@@ -147,7 +152,7 @@
   </dialog>
   <div id="toast" class="toast" hidden></div>
 
-  <script src="config.js?v=20261230"></script>
-  <script src="app.js?v=20261230"></script>
+  <script src="config.js?v=20261230b"></script>
+  <script src="app.js?v=20261230b"></script>
 </body>
 </html>
