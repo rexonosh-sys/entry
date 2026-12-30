@@ -464,6 +464,9 @@
   initForm(DEFAULT_TYPES, DEFAULT_PURPOSES); resetDefaults(); toggleHazard();
   const lastReviewer = store.get('lastReviewer', '') || (session('safety') || {}).who || '';
   const whoSel = $('#tab-safety .who'); if (whoSel && [...whoSel.options].some((o) => o.value === lastReviewer)) whoSel.value = lastReviewer;
+  const safetySession = session('safety');
+  if (safetySession && whoSel && ![...whoSel.options].some((o) => o.value === String(safetySession.who || '').replace(/[\s　]/g, ''))) { localStorage.removeItem('session-safety'); toast('審核人姓名格式已更新，請重新登入選擇審核人', true); }
+  else if (safetySession) { safetySession.who = String(safetySession.who || '').replace(/[\s　]/g, ''); store.set('session-safety', safetySession); }
   setPanel('safety'); setPanel('guard'); renderOutbox(); net();
   fetch(C.API_URL + '?action=ping').then((r) => r.json()).then((d) => {
     if (d.ok && d.entryTypes) { const t = form.entryType.value, p = form.purpose.value; initForm(d.entryTypes, d.purposes); form.entryType.value = t; form.purpose.value = p; toggleHazard(); }
