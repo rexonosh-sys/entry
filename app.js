@@ -206,26 +206,27 @@
       ['entryDate', '進場日期'], ['entryTime', '進場時間'], ['roster', '入場人員姓名']].forEach(([k, n]) => { if (!f[k]) missing.push(n); });
     if (!(f.headcount >= 1)) missing.push('進場人數');
     if (f.guestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.guestEmail)) missing.push('Email 格式');
-    if (!f.consent) missing.push('勾選危害告知同意');
-    if (!sigDirty) missing.push('施工人員簽名');
-    if (!f.projectName) missing.push('工程名稱');
-    if (!f.workLocation) missing.push('施工地點');
+    const hazardExempt = ['參訪', '其他'].includes(f.purpose);
+    if (!hazardExempt && !f.consent) missing.push('勾選危害告知同意');
+    if (!hazardExempt && !sigDirty) missing.push('施工人員簽名');
+    if (!hazardExempt && !f.projectName) missing.push('工程名稱');
+    if (!hazardExempt && !f.workLocation) missing.push('施工地點');
     const hazards = $$('input[name="hazard"]:checked', form).map((i) => i.value);
     if (f.hazardOther) hazards.push('其他:' + f.hazardOther);
-    if (!hazards.length) missing.push('潛在危害勾選');
+    if (!hazardExempt && !hazards.length) missing.push('潛在危害勾選');
     const noticeSections = $$('input[name="noticeSection"]:checked', form).map((i) => i.value);
-    if (!noticeSections.length) missing.push('注意事項勾選');
+    if (!hazardExempt && !noticeSections.length) missing.push('注意事項勾選');
     const risk = collectRisk();
-    if (!risk.category) missing.push('附表05評估類別');
-    if (!risk.workContent) missing.push('附表05作業內容');
-    if (!risk.rows.length || risk.rows.some((r) => !r.step || !r.hazard || !r.measure || !r.severity || !r.likelihood)) missing.push('附表05評估列（步驟/危害/防護/嚴重度/可能性）');
-    if (!risk.result) missing.push('附表05評估結果');
+    if (!hazardExempt && !risk.category) missing.push('附表05評估類別');
+    if (!hazardExempt && !risk.workContent) missing.push('附表05作業內容');
+    if (!hazardExempt && (!risk.rows.length || risk.rows.some((r) => !r.step || !r.hazard || !r.measure || !r.severity || !r.likelihood))) missing.push('附表05評估列（步驟/危害/防護/嚴重度/可能性）');
+    if (!hazardExempt && !risk.result) missing.push('附表05評估結果');
     if (missing.length) return toast('請確認：' + missing.join('、'), true);
     const names = f.roster.split('\n').length;
     if (names !== f.headcount && !(await confirmDlg(`進場人數填 ${f.headcount} 人，但姓名有 ${names} 位，仍要送出嗎？`))) return;
 
     store.set('lastApplicant', { company: f.company, contactName: f.contactName, phone: f.phone, guestEmail: f.guestEmail, internalContact: f.internalContact });
-    const payload = { action: 'submit', ...f, hazards: hazards.join('、'), noticeSections: noticeSections.join('、'), permitData: collectPermits(), riskData: JSON.stringify(risk), signature: sigPad ? sigPad.toDataURL('image/png') : '' };
+    const payload = hazardExempt ? { action: 'submit', ...f, consent: true, projectName: '', workLocation: '', hazards: '', noticeSections: '', permitData: '{}', riskData: '', signature: '' } : { action: 'submit', ...f, hazards: hazards.join('、'), noticeSections: noticeSections.join('、'), permitData: collectPermits(), riskData: JSON.stringify(risk), signature: sigPad ? sigPad.toDataURL('image/png') : '' };
     busy(form, true);
     try {
       const r = await api(payload);
@@ -456,6 +457,8 @@
   });
   $('#hazardList').innerHTML = sections.map((s) => `<fieldset class="checks"><legend><label class="check"><input type="checkbox" name="noticeSection" value="${esc(s.title)}"> ${esc(s.title)}</label></legend><ol>${s.lines.map((l) => `<li>${esc(l.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ol></fieldset>`).join('');
   form.noticeDate.value = new Date().toLocaleDateString('sv-SE'); initPermits();
+    const toggleHazard = () => { $('#hazardBox').hidden = ['參訪', '其他'].includes(form.purpose.value); };
+    form.purpose.addEventListener('change', toggleHazard); toggleHazard();
   initForm(DEFAULT_TYPES, DEFAULT_PURPOSES); resetDefaults();
   const lastReviewer = store.get('lastReviewer', '') || (session('safety') || {}).who || '';
   const whoSel = $('#tab-safety .who'); if (whoSel && [...whoSel.options].some((o) => o.value === lastReviewer)) whoSel.value = lastReviewer;
