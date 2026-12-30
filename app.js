@@ -135,6 +135,44 @@
     return JSON.stringify(out);
   }
 
+  /* ---------- 附表05 風險評估（必填） ---------- */
+  const DANGER = ['無','易踏穿屋頂','繩索作業','吊籠','局限空間清理或維修','營建用升降機組裝、維修','塔式起重機升高、拆卸','人字臂起重桿組拆','施工架 50 公尺以上組拆','模板支撐 7 公尺以上且 100 平方公尺以上灌漿','開挖 18 公尺以上且 500 平方公尺以上及擋土支撐組拆'];
+  $('#dangerChecks').innerHTML = DANGER.map((d) => `<label class="check"><input type="checkbox" name="dangerWork" value="${esc(d)}"> ${esc(d)}</label>`).join('');
+  let riskRowCount = 0;
+  function addRiskRow() {
+    riskRowCount += 1;
+    const n = riskRowCount;
+    $('#riskRows').insertAdjacentHTML('beforeend', `<fieldset class="checks risk-row"><legend>評估列 ${n}</legend>
+      <label>① 作業步驟 *<input data-r="step" maxlength="200"></label>
+      <label>② 危害與可能後果 *<input data-r="hazard" maxlength="200"></label>
+      <label>③ 必要的防護措施 *<input data-r="measure" maxlength="300"></label>
+      <div class="grid2">
+        <label>③ 現況<select data-r="status"><option value="">請選擇</option><option>全部</option><option>部分</option><option>未做</option><option>不適用</option></select></label>
+        <label>嚴重度<select data-r="severity"><option value="">請選擇</option><option>3</option><option>2</option><option>1</option></select></label>
+        <label>可能性<select data-r="likelihood"><option value="">請選擇</option><option>1</option><option>2</option><option>3</option></select></label>
+        <label>④ 風險（自動）<input data-r="risk" readonly></label>
+      </div>
+      <label>⑤ 要補強的措施（不適用請寫原因）<input data-r="improve" maxlength="300"></label>
+      <div class="grid2">
+        <label>負責人<input data-r="owner" maxlength="50"></label>
+        <label>補強後現況<select data-r="afterStatus"><option value="">請選擇</option><option>全部</option><option>部分</option><option>未做</option></select></label>
+        <label>⑥ 殘餘風險／動工前確認<select data-r="residual"><option value="">請選擇</option><option>高</option><option>中</option><option>低</option><option>已到位</option></select></label>
+      </div></fieldset>`);
+    const row = $('#riskRows').lastElementChild;
+    const calc = () => { const s = Number($('[data-r="severity"]', row).value), l = Number($('[data-r="likelihood"]', row).value); $('[data-r="risk"]', row).value = s && l ? String(s * l) + (s * l >= 6 ? '（高）' : s * l >= 3 ? '（中）' : '（低）') : ''; };
+    $$('select', row).forEach((s) => s.addEventListener('change', calc));
+  }
+  addRiskRow();
+  $('#riskAdd').addEventListener('click', addRiskRow);
+  form.riskDate.value = new Date().toLocaleDateString('sv-SE');
+  function collectRisk() {
+    const rows = $$('.risk-row', form).map((row) => { const o = {}; $$('[data-r]', row).forEach((i) => { o[i.dataset.r] = i.value.trim(); }); return o; }).filter((r) => r.step || r.hazard);
+    return { category: (form.riskCategory && form.riskCategory.value) || '', jointWork: form.jointWork.value, riskDate: form.riskDate.value,
+      workContent: form.workContent.value.trim(), parallelWork: form.parallelWork.value.trim(),
+      dangerWork: $$('input[name="dangerWork"]:checked', form).map((i) => i.value), govReportNo: form.govReportNo.value.trim(),
+      rows, result: (form.riskResult && form.riskResult.value) || '', supervisor: form.riskSupervisor.value.trim() };
+  }
+
   /* ---------- 簽名板 ---------- */
   const sigPad = $('#sigPad');
   let sigDirty = false;
@@ -177,12 +215,17 @@
     if (!hazards.length) missing.push('潛在危害勾選');
     const noticeSections = $$('input[name="noticeSection"]:checked', form).map((i) => i.value);
     if (!noticeSections.length) missing.push('注意事項勾選');
+    const risk = collectRisk();
+    if (!risk.category) missing.push('附表05評估類別');
+    if (!risk.workContent) missing.push('附表05作業內容');
+    if (!risk.rows.length || risk.rows.some((r) => !r.step || !r.hazard || !r.measure || !r.severity || !r.likelihood)) missing.push('附表05評估列（步驟/危害/防護/嚴重度/可能性）');
+    if (!risk.result) missing.push('附表05評估結果');
     if (missing.length) return toast('請確認：' + missing.join('、'), true);
     const names = f.roster.split('\n').length;
     if (names !== f.headcount && !(await confirmDlg(`進場人數填 ${f.headcount} 人，但姓名有 ${names} 位，仍要送出嗎？`))) return;
 
     store.set('lastApplicant', { company: f.company, contactName: f.contactName, phone: f.phone, guestEmail: f.guestEmail, internalContact: f.internalContact });
-    const payload = { action: 'submit', ...f, hazards: hazards.join('、'), noticeSections: noticeSections.join('、'), permitData: collectPermits(), signature: sigPad ? sigPad.toDataURL('image/png') : '' };
+    const payload = { action: 'submit', ...f, hazards: hazards.join('、'), noticeSections: noticeSections.join('、'), permitData: collectPermits(), riskData: JSON.stringify(risk), signature: sigPad ? sigPad.toDataURL('image/png') : '' };
     busy(form, true);
     try {
       const r = await api(payload);

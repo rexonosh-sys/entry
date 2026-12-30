@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=20261230d">
+  <link rel="stylesheet" href="styles.css?v=20261230e">
 </head>
 <body>
   <header class="topbar">
@@ -68,6 +68,32 @@
           </fieldset>
           <h4>注意事項（請勾選適用項目）*</h4>
           <div id="hazardList"></div>
+          <div class="permit" id="riskBox">
+            <h4>附表05 承攬作業危害辨識及風險評估表（入場前必填）*</h4>
+            <fieldset class="checks"><legend>評估類別 *</legend>
+              <label class="check"><input type="radio" name="riskCategory" value="交付承攬前評估"> 交付承攬前評估</label>
+              <label class="check"><input type="radio" name="riskCategory" value="指定危險作業評估（須附資格證照清冊）"> 指定危險作業評估（須附資格證照清冊）</label>
+              <label class="check"><input type="radio" name="riskCategory" value="變更後重新評估"> 變更後重新評估</label>
+            </fieldset>
+            <div class="grid2">
+              <label>共同作業<select name="jointWork"><option value="">請選擇</option><option>是</option><option>否</option></select></label>
+              <label>評估日期<input name="riskDate" type="date"></label>
+            </div>
+            <label>作業內容、設備、材料 *<textarea name="workContent" rows="2" maxlength="500"></textarea></label>
+            <label>同時進行之其他作業<input name="parallelWork" maxlength="200" placeholder="無，或填互相影響及因應"></label>
+            <fieldset class="checks"><legend>指定危險作業（須政府通報）</legend><div id="dangerChecks" class="checkgrid"></div>
+              <label>通報案件編號<input name="govReportNo" maxlength="50"></label>
+            </fieldset>
+            <div id="riskRows"></div>
+            <button type="button" id="riskAdd" class="sigclear">＋ 新增評估列</button>
+            <p class="muted">判定：嚴重度 3＝可能死亡或永久失能、2＝須就醫且無法工作、1＝急救處理即可；可能性 1＝防護全部做到、2＝部分做到、3＝未做到。風險＝嚴重度×可能性：6以上高（不可動工）、3至4中、1至2低。</p>
+            <fieldset class="checks"><legend>評估結果 *</legend>
+              <label class="check"><input type="radio" name="riskResult" value="沒有高風險，可送審"> 沒有高風險，可送審</label>
+              <label class="check"><input type="radio" name="riskResult" value="有中風險，已指派專人現場監督"> 有中風險，已指派專人現場監督</label>
+              <label class="check"><input type="radio" name="riskResult" value="仍有高風險，不可動工"> 仍有高風險，不可動工</label>
+              <label>現場監督姓名（中風險時填）<input name="riskSupervisor" maxlength="50"></label>
+            </fieldset>
+          </div>
           <label class="check"><input type="checkbox" name="consent"> 本人已詳閱並了解上述危害告知事項，並確認已告知所有入場人員 *</label>
           <div class="sigbox">
             <label>施工人員簽名 *（請以手指或滑鼠在框內簽名，代表已確實知悉危害因素及相關安全規定）</label>
@@ -170,7 +196,7 @@
   </dialog>
   <div id="toast" class="toast" hidden></div>
 
-  <script src="config.js?v=20261230d"></script>
-  <script src="app.js?v=20261230d"></script>
+  <script src="config.js?v=20261230e"></script>
+  <script src="app.js?v=20261230e"></script>
 </body>
 </html>
