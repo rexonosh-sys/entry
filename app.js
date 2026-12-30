@@ -120,12 +120,12 @@
     const checks = p.checks.length ? `<fieldset class="checks"><legend>作業前安全點檢（合格 V／不合格 X／不適用 N/A）</legend>${p.checks.map((c, idx) => `<label>${idx + 1}. ${esc(c)}<select data-permit-check="${esc(section)}" data-item="${esc(c)}"><option value="">未填</option><option>V</option><option>X</option><option>N/A</option></select></label>`).join('')}</fieldset>` : '';
     return `<div class="permit" data-permit-panel="${esc(section)}" hidden><h4>${esc(p.title)}</h4>${groups}${checks}</div>`;
   }
-  $$('input[name="noticeSection"]', form).forEach((cb) => {
+  function initPermits() { $$('input[name="noticeSection"]', form).forEach((cb) => {
     const panelHtml = permitPanel(cb.value);
     if (!panelHtml) return;
     cb.closest('fieldset').insertAdjacentHTML('afterend', panelHtml);
     cb.addEventListener('change', () => { $(`[data-permit-panel="${cb.value}"]`, form).hidden = !cb.checked; });
-  });
+  }); }
   function collectPermits() {
     const out = {};
     $$('input[data-permit]:checked', form).forEach((i) => { (out[i.dataset.permit] = out[i.dataset.permit] || {})[i.dataset.group] = [...((out[i.dataset.permit] || {})[i.dataset.group] || []), i.value]; });
@@ -412,7 +412,7 @@
     else if (cur) cur.lines.push(t);
   });
   $('#hazardList').innerHTML = sections.map((s) => `<fieldset class="checks"><legend><label class="check"><input type="checkbox" name="noticeSection" value="${esc(s.title)}"> ${esc(s.title)}</label></legend><ol>${s.lines.map((l) => `<li>${esc(l.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ol></fieldset>`).join('');
-  form.noticeDate.value = new Date().toLocaleDateString('sv-SE');
+  form.noticeDate.value = new Date().toLocaleDateString('sv-SE'); initPermits();
   initForm(DEFAULT_TYPES, DEFAULT_PURPOSES); resetDefaults();
   const lastReviewer = store.get('lastReviewer', '') || (session('safety') || {}).who || '';
   const whoSel = $('#tab-safety .who'); if (whoSel && [...whoSel.options].some((o) => o.value === lastReviewer)) whoSel.value = lastReviewer;
