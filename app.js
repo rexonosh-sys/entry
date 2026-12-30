@@ -209,6 +209,7 @@
     if (f.guestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.guestEmail)) missing.push('Email 格式');
     const hazardExempt = ['參訪', '其他'].includes(f.purpose);
     if (!hazardExempt && !f.consent) missing.push('勾選危害告知同意');
+    if (!form.privacyConsent.checked) missing.push('勾選個資告知同意');
     if (!hazardExempt && !sigDirty) missing.push('施工人員簽名');
     if (!hazardExempt && !f.projectName) missing.push('工程名稱');
     if (!hazardExempt && !f.workLocation) missing.push('施工地點');
@@ -227,7 +228,7 @@
     if (names !== f.headcount && !(await confirmDlg(`進場人數填 ${f.headcount} 人，但姓名有 ${names} 位，仍要送出嗎？`))) return;
 
     store.set('lastApplicant', { company: f.company, contactName: f.contactName, phone: f.phone, guestEmail: f.guestEmail, internalContact: f.internalContact });
-    const payload = hazardExempt ? { action: 'submit', ...f, consent: true, projectName: '', workLocation: '', hazards: '', noticeSections: '', permitData: '{}', riskData: '', signature: '' } : { action: 'submit', ...f, hazards: hazards.join('、'), noticeSections: noticeSections.join('、'), permitData: collectPermits(), riskData: JSON.stringify(risk), signature: sigPad ? sigPad.toDataURL('image/png') : '' };
+    const payload = hazardExempt ? { action: 'submit', ...f, consent: true, projectName: '', workLocation: '', hazards: '', noticeSections: '', permitData: '{}', riskData: '', signature: '', privacyConsent: true } : { action: 'submit', ...f, hazards: hazards.join('、'), noticeSections: noticeSections.join('、'), permitData: collectPermits(), riskData: JSON.stringify(risk), signature: sigPad ? sigPad.toDataURL('image/png') : '', privacyConsent: true };
     busy(form, true);
     try {
       const r = await api(payload);
