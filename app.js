@@ -317,7 +317,7 @@
     const role = box.dataset.role;
     $('.loginBtn', box).addEventListener('click', async () => {
       const pin = $('.pin', box).value.trim();
-      const who = role === 'safety' ? $('.who', box).value.trim() : '警衛室';
+      const who = $('.who', box).value.trim();
       if (!pin) return toast('請輸入 PIN', true);
       if (!who) return toast('請選擇審核人姓名', true);
       busy(box, true);
@@ -431,7 +431,7 @@
     }
     busy(el, true);
     try {
-      const r = await api({ ...payload, id, pin: s.pin, reviewer: s.who });
+      const r = await api({ ...payload, id, pin: s.pin, reviewer: s.who, guardName: role === 'guard' ? s.who : '' });
       const i = cache[role].findIndex((x) => x.id === id);
       if (r.item) cache[role][i] = r.item;
       toast(r.message || '已更新');
@@ -467,6 +467,8 @@
   const safetySession = session('safety');
   if (safetySession && whoSel && ![...whoSel.options].some((o) => o.value === String(safetySession.who || '').replace(/[\s　]/g, ''))) { localStorage.removeItem('session-safety'); toast('審核人姓名格式已更新，請重新登入選擇審核人', true); }
   else if (safetySession) { safetySession.who = String(safetySession.who || '').replace(/[\s　]/g, ''); store.set('session-safety', safetySession); }
+  const guardSession = session('guard'); const guardSel = $('#tab-guard .who');
+  if (guardSession && guardSel && ![...guardSel.options].some((o) => o.value === String(guardSession.who || '').replace(/[\s　]/g, ''))) { localStorage.removeItem('session-guard'); toast('警衛審核人已更新，請重新登入選擇姓名', true); }
   setPanel('safety'); setPanel('guard'); renderOutbox(); net();
   fetch(C.API_URL + '?action=ping').then((r) => r.json()).then((d) => {
     if (d.ok && d.entryTypes) { const t = form.entryType.value, p = form.purpose.value; initForm(d.entryTypes, d.purposes); form.entryType.value = t; form.purpose.value = p; toggleHazard(); }
